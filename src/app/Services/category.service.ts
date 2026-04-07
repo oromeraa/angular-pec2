@@ -1,6 +1,9 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { CategoryDTO } from '../Models/category.dto';
+import { SharedService } from './shared.service';
 
 interface deleteResponse {
   affected: number;
@@ -13,41 +16,44 @@ export class CategoryService {
   private urlBlogUocApi: string;
   private controller: string;
 
-  constructor(private http: HttpClient) {
+  constructor(
+    private http: HttpClient,
+    private sharedService: SharedService,
+  ) {
     this.controller = 'categories';
     this.urlBlogUocApi = 'http://localhost:3000/' + this.controller;
   }
 
-  getCategoriesByUserId(userId: string): Promise<CategoryDTO[]> {
+  getCategoriesByUserId(userId: string): Observable<CategoryDTO[]> {
     return this.http
       .get<CategoryDTO[]>('http://localhost:3000/users/categories/' + userId)
-      .toPromise();
+      .pipe(catchError(this.sharedService.handleError));
   }
 
-  createCategory(category: CategoryDTO): Promise<CategoryDTO> {
+  createCategory(category: CategoryDTO): Observable<CategoryDTO> {
     return this.http
       .post<CategoryDTO>(this.urlBlogUocApi, category)
-      .toPromise();
+      .pipe(catchError(this.sharedService.handleError));
   }
 
-  getCategoryById(categoryId: string): Promise<CategoryDTO> {
+  getCategoryById(categoryId: string): Observable<CategoryDTO> {
     return this.http
       .get<CategoryDTO>(this.urlBlogUocApi + '/' + categoryId)
-      .toPromise();
+      .pipe(catchError(this.sharedService.handleError));
   }
 
   updateCategory(
     categoryId: string,
-    category: CategoryDTO
-  ): Promise<CategoryDTO> {
+    category: CategoryDTO,
+  ): Observable<CategoryDTO> {
     return this.http
       .put<CategoryDTO>(this.urlBlogUocApi + '/' + categoryId, category)
-      .toPromise();
+      .pipe(catchError(this.sharedService.handleError));
   }
 
-  deleteCategory(categoryId: string): Promise<deleteResponse> {
+  deleteCategory(categoryId: string): Observable<deleteResponse> {
     return this.http
       .delete<deleteResponse>(this.urlBlogUocApi + '/' + categoryId)
-      .toPromise();
+      .pipe(catchError(this.sharedService.handleError));
   }
 }
