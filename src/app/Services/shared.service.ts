@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { throwError } from 'rxjs';
 
 export interface ResponseError {
   statusCode: number;
@@ -19,7 +20,7 @@ export class SharedService {
   async managementToast(
     element: string,
     validRequest: boolean,
-    error?: ResponseError
+    error?: ResponseError,
   ): Promise<void> {
     const toastMsg = document.getElementById(element);
     if (toastMsg) {
@@ -64,5 +65,9 @@ export class SharedService {
     return new Promise((resolve) => {
       setTimeout(resolve, ms);
     });
+  }
+
+  handleError(error: ResponseError) {
+    return throwError(error);
   }
 }
