@@ -16,12 +16,13 @@ interface AuthToken {
 export class AuthService {
   private urlBlogUocApi: string;
   private controller: string;
-  private sharedService: SharedService;
 
-  constructor(private http: HttpClient) {
+  constructor(
+    private http: HttpClient,
+    private sharedService: SharedService,
+  ) {
     this.controller = 'auth';
     this.urlBlogUocApi = 'http://localhost:3000/' + this.controller;
-    this.sharedService = new SharedService();
   }
 
   login(auth: AuthDTO): Observable<AuthToken> {
