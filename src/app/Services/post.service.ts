@@ -1,8 +1,11 @@
 import { HttpClient } from '@angular/common/http';
 import { NONE_TYPE } from '@angular/compiler';
 import { Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { PostRequestDTO } from '../Models/post-request.dto';
 import { PostDTO } from '../Models/post.dto';
+import { SharedService } from './shared.service';
 
 interface updateResponse {
   affected: number;
@@ -19,53 +22,60 @@ export class PostService {
   private urlBlogUocApi: string;
   private controller: string;
 
-  constructor(private http: HttpClient) {
+  constructor(
+    private http: HttpClient,
+    private sharedService: SharedService,
+  ) {
     this.controller = 'posts';
     this.urlBlogUocApi = 'http://localhost:3000/' + this.controller;
   }
 
-  getPosts(): Promise<PostDTO[]> {
-    return this.http.get<PostDTO[]>(this.urlBlogUocApi).toPromise();
+  getPosts(): Observable<PostDTO[]> {
+    return this.http
+      .get<PostDTO[]>(this.urlBlogUocApi)
+      .pipe(catchError(this.sharedService.handleError));
   }
 
-  getPostsByUserId(userId: string): Promise<PostDTO[]> {
+  getPostsByUserId(userId: string): Observable<PostDTO[]> {
     // TODO 22
     return this.http
       .get<PostDTO[]>('http://localhost:3000/users/posts/' + userId)
-      .toPromise();
+      .pipe(catchError(this.sharedService.handleError));
   }
 
-  getPostById(postId: string): Promise<PostDTO> {
+  getPostById(postId: string): Observable<PostDTO> {
     return this.http
       .get<PostDTO>(this.urlBlogUocApi + '/' + postId)
-      .toPromise();
+      .pipe(catchError(this.sharedService.handleError));
   }
 
-  createPost(post: PostRequestDTO): Promise<PostDTO> {
-    return this.http.post<PostDTO>(this.urlBlogUocApi, post).toPromise();
+  createPost(post: PostRequestDTO): Observable<PostDTO> {
+    return this.http
+      .post<PostDTO>(this.urlBlogUocApi, post)
+      .pipe(catchError(this.sharedService.handleError));
   }
 
-  updatePost(postId: string, post: PostRequestDTO): Promise<PostDTO> {
+  updatePost(postId: string, post: PostRequestDTO): Observable<PostDTO> {
     return this.http
       .put<PostDTO>(this.urlBlogUocApi + '/' + postId, post)
-      .toPromise();
+      .pipe(catchError(this.sharedService.handleError));
   }
 
-  likePost(postId: string): Promise<updateResponse> {
+  likePost(postId: string): Observable<updateResponse> {
     return this.http
       .put<updateResponse>(this.urlBlogUocApi + '/like/' + postId, NONE_TYPE)
-      .toPromise();
+      .pipe(catchError(this.sharedService.handleError));
   }
 
-  dislikePost(postId: string): Promise<updateResponse> {
+  dislikePost(postId: string): Observable<updateResponse> {
     return this.http
       .put<updateResponse>(this.urlBlogUocApi + '/dislike/' + postId, NONE_TYPE)
-      .toPromise();
+      .pipe(catchError(this.sharedService.handleError));
   }
 
-  deletePost(postId: string): Promise<deleteResponse> {
+  deletePost(postId: string): Observable<deleteResponse> {
     return this.http
       .delete<deleteResponse>(this.urlBlogUocApi + '/' + postId)
-      .toPromise();
+      .pipe(catchError(this.sharedService.handleError));
   }
 }
