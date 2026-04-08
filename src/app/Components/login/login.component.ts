@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit } from '@angular/core';
 import {
   FormBuilder,
@@ -6,6 +7,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { Router } from '@angular/router';
+import { finalize } from 'rxjs/operators';
 import { AuthService } from 'src/app/Services/auth.service';
 import { HeaderMenusService } from 'src/app/Services/header-menus.service';
 import { LocalStorageService } from 'src/app/Services/local-storage.service';
@@ -67,7 +69,7 @@ export class LoginComponent implements OnInit {
 
   ngOnInit(): void {}
 
-  async login(): Promise<void> {
+  login(): void {
     this.isValidForm = false;
     if (this.loginForm.invalid) {
       return;
@@ -83,43 +85,52 @@ export class LoginComponent implements OnInit {
     this.loginUser.email = email;
     this.loginUser.password = password;
 
-    try {
-      const authToken = await this.authService.login(this.loginUser);
+    this.authService
+      .login(this.loginUser)
+      .pipe(
+        finalize(async () => {
+          await this.sharedService.managementToast(
+            'loginFeedback',
+            responseOK,
+            errorResponse,
+          );
 
-      responseOK = true;
-      this.loginUser.user_id = authToken.user_id;
-      this.loginUser.access_token = authToken.access_token;
+          if (responseOK) {
+            const headerInfo: HeaderMenus = {
+              showAuthSection: true,
+              showNoAuthSection: false,
+            };
 
-      // Save token to localStorage
-      this.localStorageService.set('user_id', this.loginUser.user_id);
-      this.localStorageService.set('access_token', this.loginUser.access_token);
-    } catch (error: any) {
-      responseOK = false;
-      errorResponse = error.error;
+            this.headerMenusService.headerManagement.next(headerInfo);
+            this.router.navigateByUrl('home');
+          }
+        }),
+      )
+      .subscribe(
+        (authToken) => {
+          responseOK = true;
+          this.loginUser.user_id = authToken.user_id;
+          this.loginUser.access_token = authToken.access_token;
 
-      const headerInfo: HeaderMenus = {
-        showAuthSection: false,
-        showNoAuthSection: true,
-      };
+          // Save token to localStorage
+          this.localStorageService.set('user_id', this.loginUser.user_id);
+          this.localStorageService.set(
+            'access_token',
+            this.loginUser.access_token,
+          );
+        },
+        (error: HttpErrorResponse) => {
+          responseOK = false;
+          errorResponse = error.error;
 
-      this.headerMenusService.headerManagement.next(headerInfo);
-      this.sharedService.errorLog(error.error);
-    }
+          const headerInfo: HeaderMenus = {
+            showAuthSection: false,
+            showNoAuthSection: true,
+          };
 
-    await this.sharedService.managementToast(
-      'loginFeedback',
-      responseOK,
-      errorResponse,
-    );
-
-    if (responseOK) {
-      const headerInfo: HeaderMenus = {
-        showAuthSection: true,
-        showNoAuthSection: false,
-      };
-
-      this.headerMenusService.headerManagement.next(headerInfo);
-      this.router.navigateByUrl('home');
-    }
+          this.headerMenusService.headerManagement.next(headerInfo);
+          this.sharedService.errorLog(errorResponse);
+        },
+      );
   }
 }
