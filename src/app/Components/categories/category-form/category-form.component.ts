@@ -6,7 +6,9 @@ import {
   Validators,
 } from '@angular/forms';
 
+import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router } from '@angular/router';
+import { finalize } from 'rxjs/operators';
 import { CategoryDTO } from 'src/app/Models/category.dto';
 import { CategoryService } from 'src/app/Services/category.service';
 import { LocalStorageService } from 'src/app/Services/local-storage.service';
@@ -33,7 +35,6 @@ export class CategoryFormComponent implements OnInit {
   isValidForm: boolean | null;
 
   private isUpdateMode: boolean;
-  private validRequest: boolean;
   private categoryId: string | null;
 
   constructor(
@@ -48,7 +49,6 @@ export class CategoryFormComponent implements OnInit {
     this.categoryId = this.activatedRoute.snapshot.paramMap.get('id');
     this.category = new CategoryDTO('', '', '');
     this.isUpdateMode = false;
-    this.validRequest = false;
 
     this.title = new FormControl(this.category.title, {
       nonNullable: true,
@@ -72,88 +72,98 @@ export class CategoryFormComponent implements OnInit {
     });
   }
 
-  async ngOnInit(): Promise<void> {
+  ngOnInit(): void {
     let errorResponse: any;
 
     // update
     if (this.categoryId) {
       this.isUpdateMode = true;
-      try {
-        this.category = await this.categoryService.getCategoryById(
-          this.categoryId,
-        );
-
-        this.title.setValue(this.category.title);
-        this.description.setValue(this.category.description);
-        this.css_color.setValue(this.category.css_color);
-      } catch (error: any) {
-        errorResponse = error.error;
-        this.sharedService.errorLog(errorResponse);
-      }
+      this.categoryService.getCategoryById(this.categoryId).subscribe(
+        (category: CategoryDTO) => {
+          this.category = category;
+          this.title.setValue(this.category.title);
+          this.description.setValue(this.category.description);
+          this.css_color.setValue(this.category.css_color);
+        },
+        (error: HttpErrorResponse) => {
+          errorResponse = error.error;
+          this.sharedService.errorLog(errorResponse);
+        },
+      );
     }
   }
 
-  private async editCategory(): Promise<boolean> {
+  private editCategory(): void {
     let errorResponse: any;
     let responseOK: boolean = false;
     if (this.categoryId) {
       const userId = this.localStorageService.get('user_id');
       if (userId) {
         this.category.userId = userId;
-        try {
-          await this.categoryService.updateCategory(
-            this.categoryId,
-            this.category,
+        this.categoryService
+          .updateCategory(this.categoryId, this.category)
+          .pipe(
+            finalize(async () => {
+              await this.sharedService.managementToast(
+                'categoryFeedback',
+                responseOK,
+                errorResponse,
+              );
+
+              if (responseOK) {
+                this.router.navigateByUrl('categories');
+              }
+            }),
+          )
+          .subscribe(
+            () => {
+              responseOK = true;
+            },
+            (error: HttpErrorResponse) => {
+              responseOK = false;
+              errorResponse = error.error;
+              this.sharedService.errorLog(errorResponse);
+            },
           );
-          responseOK = true;
-        } catch (error: any) {
-          errorResponse = error.error;
-          this.sharedService.errorLog(errorResponse);
-        }
-
-        await this.sharedService.managementToast(
-          'categoryFeedback',
-          responseOK,
-          errorResponse,
-        );
-
-        if (responseOK) {
-          this.router.navigateByUrl('categories');
-        }
       }
     }
-    return responseOK;
   }
 
-  private async createCategory(): Promise<boolean> {
+  private createCategory(): void {
     let errorResponse: any;
     let responseOK: boolean = false;
     const userId = this.localStorageService.get('user_id');
     if (userId) {
       this.category.userId = userId;
-      try {
-        await this.categoryService.createCategory(this.category);
-        responseOK = true;
-      } catch (error: any) {
-        errorResponse = error.error;
-        this.sharedService.errorLog(errorResponse);
-      }
+      this.categoryService
+        .createCategory(this.category)
+        .pipe(
+          finalize(async () => {
+            await this.sharedService.managementToast(
+              'categoryFeedback',
+              responseOK,
+              errorResponse,
+            );
 
-      await this.sharedService.managementToast(
-        'categoryFeedback',
-        responseOK,
-        errorResponse,
-      );
-
-      if (responseOK) {
-        this.router.navigateByUrl('categories');
-      }
+            if (responseOK) {
+              this.router.navigateByUrl('categories');
+            }
+          }),
+        )
+        .subscribe(
+          () => {
+            responseOK = true;
+          },
+          (error: HttpErrorResponse) => {
+            responseOK = false;
+            errorResponse = error.error;
+            this.sharedService.errorLog(errorResponse);
+          },
+        );
     }
-
-    return responseOK;
   }
 
-  async saveCategory() {
+  saveCategory(): void {
     this.isValidForm = false;
 
     if (this.categoryForm.invalid) {
@@ -166,9 +176,9 @@ export class CategoryFormComponent implements OnInit {
 
     // TODO 10
     if (this.isUpdateMode) {
-      this.validRequest = await this.editCategory();
+      this.editCategory();
     } else {
-      this.validRequest = await this.createCategory();
+      this.createCategory();
     }
   }
 }
