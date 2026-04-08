@@ -1,4 +1,5 @@
 import { formatDate } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit } from '@angular/core';
 import {
   FormBuilder,
@@ -7,6 +8,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { Router } from '@angular/router';
+import { finalize } from 'rxjs/operators';
 import { HeaderMenusService } from 'src/app/Services/header-menus.service';
 import { SharedService } from 'src/app/Services/shared.service';
 import { UserService } from 'src/app/Services/user.service';
@@ -122,7 +124,7 @@ export class RegisterComponent implements OnInit {
 
   ngOnInit(): void {}
 
-  async register(): Promise<void> {
+  register(): void {
     let responseOK = false;
     this.isValidForm = false;
     let errorResponse: any;
@@ -151,35 +153,42 @@ export class RegisterComponent implements OnInit {
       raw.password,
     );
 
-    try {
-      await this.userService.register(this.registerUser);
-      responseOK = true;
-    } catch (error: any) {
-      responseOK = false;
-      errorResponse = error.error;
+    this.userService
+      .register(this.registerUser)
+      .pipe(
+        finalize(async () => {
+          await this.sharedService.managementToast(
+            'registerFeedback',
+            responseOK,
+            errorResponse,
+          );
 
-      const headerInfo: HeaderMenus = {
-        showAuthSection: false,
-        showNoAuthSection: true,
-      };
-      this.headerMenusService.headerManagement.next(headerInfo);
+          if (responseOK) {
+            this.registerForm.reset();
 
-      this.sharedService.errorLog(errorResponse);
-    }
+            // Volver a setear el birth_date por defecto
+            this.birth_date.setValue(formatDate(new Date(), 'yyyy-MM-dd', 'en'));
 
-    await this.sharedService.managementToast(
-      'registerFeedback',
-      responseOK,
-      errorResponse,
-    );
+            this.router.navigateByUrl('home');
+          }
+        }),
+      )
+      .subscribe(
+        () => {
+          responseOK = true;
+        },
+        (error: HttpErrorResponse) => {
+          responseOK = false;
+          errorResponse = error.error;
 
-    if (responseOK) {
-      this.registerForm.reset();
+          const headerInfo: HeaderMenus = {
+            showAuthSection: false,
+            showNoAuthSection: true,
+          };
+          this.headerMenusService.headerManagement.next(headerInfo);
 
-      // Volver a setear el birth_date por defecto
-      this.birth_date.setValue(formatDate(new Date(), 'yyyy-MM-dd', 'en'));
-
-      this.router.navigateByUrl('home');
-    }
+          this.sharedService.errorLog(errorResponse);
+        },
+      );
   }
 }
