@@ -1,4 +1,6 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit } from '@angular/core';
+import { finalize } from 'rxjs/operators';
 import { PostDTO } from 'src/app/Models/post.dto';
 import { PostService } from 'src/app/Services/post.service';
 import { SharedService } from 'src/app/Services/shared.service';
@@ -25,22 +27,28 @@ export class DashboardComponent implements OnInit {
     await this.loadDashboardData();
   }
 
-  private async loadDashboardData(): Promise<void> {
+  private loadDashboardData(): void {
     let errorResponse: any;
 
-    try {
-      this.posts = await this.postService.getPosts();
+    (this.postService
+      .getPosts()
+      .pipe(
+        finalize(() => {
+          this.totalLikes = 0;
+          this.totalDislikes = 0;
 
-      this.totalLikes = 0;
-      this.totalDislikes = 0;
-
-      this.posts.forEach((post) => {
-        this.totalLikes += post.num_likes;
-        this.totalDislikes += post.num_dislikes;
+          this.posts.forEach((post) => {
+            this.totalLikes += post.num_likes;
+            this.totalDislikes += post.num_dislikes;
+          });
+        }),
+      )
+      .subscribe((posts: PostDTO[]) => {
+        this.posts = posts;
+      }),
+      (error: HttpErrorResponse) => {
+        errorResponse = error.error;
+        this.sharedService.errorLog(errorResponse);
       });
-    } catch (error: any) {
-      errorResponse = error.error;
-      this.sharedService.errorLog(errorResponse);
-    }
   }
 }
