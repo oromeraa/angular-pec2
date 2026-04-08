@@ -7,11 +7,11 @@ import { PostRequestDTO } from '../Models/post-request.dto';
 import { PostDTO } from '../Models/post.dto';
 import { SharedService } from './shared.service';
 
-interface updateResponse {
+export interface updateResponse {
   affected: number;
 }
 
-interface deleteResponse {
+export interface deleteResponse {
   affected: number;
 }
 

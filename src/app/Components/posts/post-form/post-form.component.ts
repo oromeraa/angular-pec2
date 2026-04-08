@@ -1,4 +1,5 @@
 import { formatDate } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit } from '@angular/core';
 import {
   FormBuilder,
@@ -7,6 +8,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import { finalize } from 'rxjs/operators';
 import { CategoryService } from 'src/app/Services/category.service';
 import { LocalStorageService } from 'src/app/Services/local-storage.service';
 import { PostService } from 'src/app/Services/post.service';
@@ -41,7 +43,6 @@ export class PostFormComponent implements OnInit {
   isValidForm: boolean | null;
 
   private isUpdateMode: boolean;
-  private validRequest: boolean;
   private postId: string | null;
 
   constructor(
@@ -60,7 +61,6 @@ export class PostFormComponent implements OnInit {
     this.postRequest = new PostRequestDTO('', '', new Date(), '', [], 0, 0);
     this.categoriesList = [];
     this.isUpdateMode = false;
-    this.validRequest = false;
 
     this.title = new FormControl(this.post.title, {
       nonNullable: true,
@@ -93,101 +93,118 @@ export class PostFormComponent implements OnInit {
     });
   }
 
-  async ngOnInit(): Promise<void> {
-    await this.loadCategories();
+  ngOnInit(): void {
+    this.loadCategories();
 
     let errorResponse: any;
 
     if (this.postId) {
       this.isUpdateMode = true;
-      try {
-        this.post = await this.postService.getPostById(this.postId);
+      this.postService.getPostById(this.postId).subscribe(
+        (post) => {
+          this.post = post;
 
-        this.title.setValue(this.post.title);
-        this.description.setValue(this.post.description);
-        this.publication_date.setValue(
-          formatDate(this.post.publication_date, 'yyyy-MM-dd', 'en'),
-        );
-        this.categories.setValue(
-          this.post.categories?.map((category) => category.categoryId) ?? [],
-        );
-      } catch (error: any) {
-        errorResponse = error.error;
-        this.sharedService.errorLog(errorResponse);
-      }
+          this.title.setValue(this.post.title);
+          this.description.setValue(this.post.description);
+          this.publication_date.setValue(
+            formatDate(this.post.publication_date, 'yyyy-MM-dd', 'en'),
+          );
+          this.categories.setValue(
+            this.post.categories?.map((category) => category.categoryId) ?? [],
+          );
+        },
+        (error: HttpErrorResponse) => {
+          errorResponse = error.error;
+          this.sharedService.errorLog(errorResponse);
+        },
+      );
     }
   }
 
-  private async loadCategories(): Promise<void> {
+  private loadCategories(): void {
     let errorResponse: any;
     const userId = this.localStorageService.get('user_id');
 
     if (userId) {
-      try {
-        this.categoriesList =
-          await this.categoryService.getCategoriesByUserId(userId);
-      } catch (error: any) {
-        errorResponse = error.error;
-        this.sharedService.errorLog(errorResponse);
-      }
+      this.categoryService.getCategoriesByUserId(userId).subscribe(
+        (categories) => {
+          this.categoriesList = categories;
+        },
+        (error: HttpErrorResponse) => {
+          errorResponse = error.error;
+          this.sharedService.errorLog(errorResponse);
+        },
+      );
     }
   }
 
-  private async createPost(): Promise<boolean> {
+  private createPost(): void {
     let errorResponse: any;
     let responseOK = false;
 
-    try {
-      await this.postService.createPost(this.postRequest);
-      responseOK = true;
-    } catch (error: any) {
-      errorResponse = error.error;
-      this.sharedService.errorLog(errorResponse);
-    }
+    this.postService
+      .createPost(this.postRequest)
+      .pipe(
+        finalize(async () => {
+          await this.sharedService.managementToast(
+            'postFeedback',
+            responseOK,
+            errorResponse,
+          );
 
-    await this.sharedService.managementToast(
-      'postFeedback',
-      responseOK,
-      errorResponse,
-    );
-
-    if (responseOK) {
-      this.router.navigateByUrl('posts');
-    }
-
-    return responseOK;
+          if (responseOK) {
+            this.router.navigateByUrl('posts');
+          }
+        }),
+      )
+      .subscribe(
+        () => {
+          responseOK = true;
+        },
+        (error: HttpErrorResponse) => {
+          responseOK = false;
+          errorResponse = error.error;
+          this.sharedService.errorLog(errorResponse);
+        },
+      );
   }
 
-  private async editPost(): Promise<boolean> {
+  private editPost(): void {
     let errorResponse: any;
     let responseOK = false;
 
     if (!this.postId) {
-      return false;
+      return;
     }
 
-    try {
-      await this.postService.updatePost(this.postId, this.postRequest);
-      responseOK = true;
-    } catch (error: any) {
-      errorResponse = error.error;
-      this.sharedService.errorLog(errorResponse);
-    }
+    this.postService
+      .updatePost(this.postId, this.postRequest)
+      .pipe(
+        finalize(async () => {
+          await this.sharedService.managementToast(
+            'postFeedback',
+            responseOK,
+            errorResponse,
+          );
 
-    await this.sharedService.managementToast(
-      'postFeedback',
-      responseOK,
-      errorResponse,
-    );
-
-    if (responseOK) {
-      this.router.navigateByUrl('posts');
-    }
-
-    return responseOK;
+          if (responseOK) {
+            this.router.navigateByUrl('posts');
+          }
+        }),
+      )
+      .subscribe(
+        () => {
+          responseOK = true;
+        },
+        (error: HttpErrorResponse) => {
+          responseOK = false;
+          errorResponse = error.error;
+          this.sharedService.errorLog(errorResponse);
+        },
+      );
   }
 
-  async savePost(): Promise<void> {
+  savePost(): void {
     this.isValidForm = false;
 
     if (this.postForm.invalid) {
@@ -218,9 +235,9 @@ export class PostFormComponent implements OnInit {
     );
 
     if (this.isUpdateMode) {
-      this.validRequest = await this.editPost();
+      this.editPost();
     } else {
-      this.validRequest = await this.createPost();
+      this.createPost();
     }
   }
 }
