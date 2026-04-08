@@ -1,4 +1,5 @@
 import { formatDate } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit } from '@angular/core';
 import {
   FormBuilder,
@@ -6,6 +7,7 @@ import {
   FormGroup,
   Validators,
 } from '@angular/forms';
+import { finalize } from 'rxjs/operators';
 import { LocalStorageService } from 'src/app/Services/local-storage.service';
 import { SharedService } from 'src/app/Services/shared.service';
 import { UserService } from 'src/app/Services/user.service';
@@ -116,31 +118,32 @@ export class ProfileComponent implements OnInit {
     });
   }
 
-  async ngOnInit(): Promise<void> {
+  ngOnInit(): void {
     let errorResponse: any;
 
     const userId = this.localStorageService.get('user_id');
     if (!userId) return;
 
-    try {
-      const userData = await this.userService.getUSerById(userId);
-
-      this.profileForm.patchValue({
-        name: userData.name,
-        surname_1: userData.surname_1,
-        surname_2: userData.surname_2 ?? '',
-        alias: userData.alias,
-        birth_date: formatDate(userData.birth_date, 'yyyy-MM-dd', 'en'),
-        email: userData.email,
-        // password NO se rellena desde backend (normalmente)
-      });
-    } catch (error: any) {
-      errorResponse = error.error;
-      this.sharedService.errorLog(errorResponse);
-    }
+    this.userService.getUSerById(userId).subscribe(
+      (userData) => {
+        this.profileForm.patchValue({
+          name: userData.name,
+          surname_1: userData.surname_1,
+          surname_2: userData.surname_2 ?? '',
+          alias: userData.alias,
+          birth_date: formatDate(userData.birth_date, 'yyyy-MM-dd', 'en'),
+          email: userData.email,
+          // password NO se rellena desde backend (normalmente)
+        });
+      },
+      (error: HttpErrorResponse) => {
+        errorResponse = error.error;
+        this.sharedService.errorLog(errorResponse);
+      }
+    );
   }
 
-  async updateUser(): Promise<void> {
+  updateUser(): void {
     let responseOK = false;
     this.isValidForm = false;
     let errorResponse: any;
@@ -167,19 +170,26 @@ export class ProfileComponent implements OnInit {
       raw.password,
     );
 
-    try {
-      await this.userService.updateUser(userId, this.profileUser);
-      responseOK = true;
-    } catch (error: any) {
-      responseOK = false;
-      errorResponse = error.error;
-      this.sharedService.errorLog(errorResponse);
-    }
-
-    await this.sharedService.managementToast(
-      'profileFeedback',
-      responseOK,
-      errorResponse,
-    );
+    this.userService
+      .updateUser(userId, this.profileUser)
+      .pipe(
+        finalize(async () => {
+          await this.sharedService.managementToast(
+            'profileFeedback',
+            responseOK,
+            errorResponse,
+          );
+        })
+      )
+      .subscribe(
+        () => {
+          responseOK = true;
+        },
+        (error: HttpErrorResponse) => {
+          responseOK = false;
+          errorResponse = error.error;
+          this.sharedService.errorLog(errorResponse);
+        }
+      );
   }
 }
