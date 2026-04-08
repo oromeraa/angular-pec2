@@ -5,7 +5,7 @@ import { catchError } from 'rxjs/operators';
 import { CategoryDTO } from '../Models/category.dto';
 import { SharedService } from './shared.service';
 
-interface deleteResponse {
+export interface deleteResponse {
   affected: number;
 }
 
