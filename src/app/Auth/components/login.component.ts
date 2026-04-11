@@ -8,12 +8,12 @@ import {
 } from '@angular/forms';
 import { Router } from '@angular/router';
 import { finalize } from 'rxjs/operators';
-import { AuthService } from 'src/app/Services/auth.service';
 import { HeaderMenusService } from 'src/app/Services/header-menus.service';
 import { LocalStorageService } from 'src/app/Services/local-storage.service';
 import { SharedService } from 'src/app/Services/shared.service';
-import { AuthDTO } from '../../Models/auth.dto';
 import { HeaderMenus } from '../../Models/header-menus.dto';
+import { AuthDTO } from '../models/auth.dto';
+import { AuthService } from '../services/auth.service';
 
 type LoginFormModel = {
   email: FormControl<string>;

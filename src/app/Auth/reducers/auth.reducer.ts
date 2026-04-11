@@ -22,8 +22,8 @@ const _authReducer = createReducer(
   on(AuthActions.login, (state, { credentials }) => ({
     ...state,
     credentials: credentials,
-    loading: true,
-    loaded: false,
+    loading: false,
+    loaded: true,
     error: null,
   })),
 

@@ -2,8 +2,8 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { catchError } from 'rxjs/operators';
-import { AuthDTO } from '../Models/auth.dto';
-import { SharedService } from './shared.service';
+import { SharedService } from 'src/app/Services/shared.service';
+import { AuthDTO } from '../models/auth.dto';
 
 interface AuthToken {
   user_id: string;
