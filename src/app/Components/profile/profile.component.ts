@@ -8,10 +8,12 @@ import {
   Validators,
 } from '@angular/forms';
 import { finalize } from 'rxjs/operators';
-import { LocalStorageService } from 'src/app/Services/local-storage.service';
 import { SharedService } from 'src/app/Services/shared.service';
 import { UserService } from 'src/app/Services/user.service';
 import { UserDTO } from '../../Models/user.dto';
+
+import { Store } from '@ngrx/store';
+import { AppState } from 'src/app/app.reducer';
 
 type ProfileFormModel = {
   name: FormControl<string>;
@@ -43,11 +45,13 @@ export class ProfileComponent implements OnInit {
   profileForm: FormGroup<ProfileFormModel>;
   isValidForm: boolean | null;
 
+  private userId: string = '';
+
   constructor(
     private formBuilder: FormBuilder,
     private userService: UserService,
     private sharedService: SharedService,
-    private localStorageService: LocalStorageService,
+    private store: Store<AppState>,
   ) {
     // TODO 5
     this.profileUser = new UserDTO('', '', '', '', new Date(), '', '');
@@ -121,10 +125,13 @@ export class ProfileComponent implements OnInit {
   ngOnInit(): void {
     let errorResponse: any;
 
-    const userId = this.localStorageService.get('user_id');
-    if (!userId) return;
+    this.store.select('auth').subscribe((auth) => {
+      this.userId = auth.credentials.user_id;
+    });
 
-    this.userService.getUSerById(userId).subscribe(
+    if (!this.userId) return;
+
+    this.userService.getUSerById(this.userId).subscribe(
       (userData) => {
         this.profileForm.patchValue({
           name: userData.name,
@@ -139,7 +146,7 @@ export class ProfileComponent implements OnInit {
       (error: HttpErrorResponse) => {
         errorResponse = error.error;
         this.sharedService.errorLog(errorResponse);
-      }
+      },
     );
   }
 
@@ -151,8 +158,7 @@ export class ProfileComponent implements OnInit {
     if (this.profileForm.invalid) return;
     this.isValidForm = true;
 
-    const userId = this.localStorageService.get('user_id');
-    if (!userId) return;
+    if (!this.userId) return;
 
     const raw = this.profileForm.getRawValue();
 
@@ -171,7 +177,7 @@ export class ProfileComponent implements OnInit {
     );
 
     this.userService
-      .updateUser(userId, this.profileUser)
+      .updateUser(this.userId, this.profileUser)
       .pipe(
         finalize(async () => {
           await this.sharedService.managementToast(
@@ -179,7 +185,7 @@ export class ProfileComponent implements OnInit {
             responseOK,
             errorResponse,
           );
-        })
+        }),
       )
       .subscribe(
         () => {
@@ -189,7 +195,7 @@ export class ProfileComponent implements OnInit {
           responseOK = false;
           errorResponse = error.error;
           this.sharedService.errorLog(errorResponse);
-        }
+        },
       );
   }
 }
