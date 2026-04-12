@@ -8,9 +8,10 @@ import {
   Validators,
 } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import { Store } from '@ngrx/store';
 import { finalize } from 'rxjs/operators';
+import { AppState } from 'src/app/app.reducer';
 import { CategoryService } from 'src/app/Services/category.service';
-import { LocalStorageService } from 'src/app/Services/local-storage.service';
 import { PostService } from 'src/app/Services/post.service';
 import { SharedService } from 'src/app/Services/shared.service';
 import { CategoryDTO } from '../../../Models/category.dto';
@@ -45,14 +46,16 @@ export class PostFormComponent implements OnInit {
   private isUpdateMode: boolean;
   private postId: string | null;
 
+  private userId: string = '';
+
   constructor(
     private activatedRoute: ActivatedRoute,
     private postService: PostService,
     private formBuilder: FormBuilder,
     private router: Router,
     private sharedService: SharedService,
-    private localStorageService: LocalStorageService,
     private categoryService: CategoryService,
+    private store: Store<AppState>,
   ) {
     // TODO 13
     this.isValidForm = null;
@@ -94,7 +97,12 @@ export class PostFormComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.loadCategories();
+    this.store.select('auth').subscribe((auth) => {
+      this.userId = auth.credentials.user_id;
+      if (this.userId) {
+        this.loadCategories();
+      }
+    });
 
     let errorResponse: any;
 
@@ -123,19 +131,16 @@ export class PostFormComponent implements OnInit {
 
   private loadCategories(): void {
     let errorResponse: any;
-    const userId = this.localStorageService.get('user_id');
 
-    if (userId) {
-      this.categoryService.getCategoriesByUserId(userId).subscribe(
-        (categories) => {
-          this.categoriesList = categories;
-        },
-        (error: HttpErrorResponse) => {
-          errorResponse = error.error;
-          this.sharedService.errorLog(errorResponse);
-        },
-      );
-    }
+    this.categoryService.getCategoriesByUserId(this.userId).subscribe(
+      (categories) => {
+        this.categoriesList = categories;
+      },
+      (error: HttpErrorResponse) => {
+        errorResponse = error.error;
+        this.sharedService.errorLog(errorResponse);
+      },
+    );
   }
 
   private createPost(): void {
@@ -213,8 +218,7 @@ export class PostFormComponent implements OnInit {
 
     this.isValidForm = true;
 
-    const userId = this.localStorageService.get('user_id');
-    if (!userId) {
+    if (!this.userId) {
       return;
     }
 
@@ -228,7 +232,7 @@ export class PostFormComponent implements OnInit {
       title,
       description,
       publicationDate,
-      userId,
+      this.userId,
       categories,
       this.isUpdateMode ? this.post.num_likes : 0,
       this.isUpdateMode ? this.post.num_dislikes : 0,
