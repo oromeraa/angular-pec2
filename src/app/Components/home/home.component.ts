@@ -1,10 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component } from '@angular/core';
 import { Router } from '@angular/router';
-import { HeaderMenus } from 'src/app/Models/header-menus.dto';
+import { Store } from '@ngrx/store';
+import { AppState } from 'src/app/app.reducer';
 import { PostDTO } from 'src/app/Models/post.dto';
-import { HeaderMenusService } from 'src/app/Services/header-menus.service';
-import { LocalStorageService } from 'src/app/Services/local-storage.service';
 import { PostService } from 'src/app/Services/post.service';
 import { SharedService } from 'src/app/Services/shared.service';
 
@@ -18,33 +17,28 @@ export class HomeComponent {
   showButtons: boolean;
   constructor(
     private postService: PostService,
-    private localStorageService: LocalStorageService,
     private sharedService: SharedService,
     private router: Router,
-    private headerMenusService: HeaderMenusService,
+    private store: Store<AppState>,
   ) {
     this.showButtons = false;
     this.loadPosts();
   }
 
   ngOnInit(): void {
-    this.headerMenusService.headerManagement.subscribe(
-      (headerInfo: HeaderMenus) => {
-        if (headerInfo) {
-          this.showButtons = headerInfo.showAuthSection;
-        }
-      },
-    );
+    // Lo dejo aquí para no consultar el store cada vez que se pulse un botón de like/dislike
+    this.store.select('auth').subscribe((auth) => {
+      if (auth.credentials.user_id) {
+        this.showButtons = true;
+      } else {
+        this.showButtons = false;
+      }
+    });
   }
+
   private loadPosts(): void {
     // TODO 2
     let errorResponse: any;
-
-    const userId = this.localStorageService.get('user_id');
-    if (userId) {
-      this.showButtons = true;
-    }
-
     this.postService.getPosts().subscribe(
       (posts) => {
         this.posts = posts;
