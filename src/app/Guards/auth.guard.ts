@@ -6,32 +6,35 @@ import {
   RouterStateSnapshot,
   UrlTree,
 } from '@angular/router';
+import { Store } from '@ngrx/store';
 import { Observable } from 'rxjs';
-import { LocalStorageService } from '../Services/local-storage.service';
+import { AppState } from '../app.reducer';
 
 @Injectable({
   providedIn: 'root',
 })
 export class AuthGuard implements CanActivate {
+  private access_token: string = '';
+
   constructor(
     private router: Router,
-    private localStorageService: LocalStorageService
-  ) {}
-
+    private store: Store<AppState>,
+  ) {
+    this.store.select('auth').subscribe((auth) => {
+      this.access_token = auth.credentials.access_token;
+    });
+  }
   canActivate(
     route: ActivatedRouteSnapshot,
-    state: RouterStateSnapshot
+    state: RouterStateSnapshot,
   ):
     | Observable<boolean | UrlTree>
     | Promise<boolean | UrlTree>
     | boolean
     | UrlTree {
-    const access_token = this.localStorageService.get('access_token');
-    if (access_token) {
-      // logged in so return true
+    if (this.access_token) {
       return true;
     }
-
     this.router.navigate(['/login']);
 
     return false;
