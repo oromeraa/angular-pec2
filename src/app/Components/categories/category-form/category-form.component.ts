@@ -8,10 +8,11 @@ import {
 
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router } from '@angular/router';
+import { Store } from '@ngrx/store';
 import { finalize } from 'rxjs/operators';
+import { AppState } from 'src/app/app.reducer';
 import { CategoryDTO } from 'src/app/Models/category.dto';
 import { CategoryService } from 'src/app/Services/category.service';
-import { LocalStorageService } from 'src/app/Services/local-storage.service';
 import { SharedService } from 'src/app/Services/shared.service';
 
 type CategoryFormModel = {
@@ -37,13 +38,15 @@ export class CategoryFormComponent implements OnInit {
   private isUpdateMode: boolean;
   private categoryId: string | null;
 
+  private userId: string = '';
+
   constructor(
     private activatedRoute: ActivatedRoute,
     private categoryService: CategoryService,
     private formBuilder: NonNullableFormBuilder,
     private router: Router,
     private sharedService: SharedService,
-    private localStorageService: LocalStorageService,
+    private store: Store<AppState>,
   ) {
     this.isValidForm = null;
     this.categoryId = this.activatedRoute.snapshot.paramMap.get('id');
@@ -75,6 +78,10 @@ export class CategoryFormComponent implements OnInit {
   ngOnInit(): void {
     let errorResponse: any;
 
+    this.store.select('auth').subscribe((auth) => {
+      this.userId = auth.credentials.user_id;
+    });
+
     // update
     if (this.categoryId) {
       this.isUpdateMode = true;
@@ -97,9 +104,8 @@ export class CategoryFormComponent implements OnInit {
     let errorResponse: any;
     let responseOK: boolean = false;
     if (this.categoryId) {
-      const userId = this.localStorageService.get('user_id');
-      if (userId) {
-        this.category.userId = userId;
+      if (this.userId) {
+        this.category.userId = this.userId;
         this.categoryService
           .updateCategory(this.categoryId, this.category)
           .pipe(
@@ -132,9 +138,8 @@ export class CategoryFormComponent implements OnInit {
   private createCategory(): void {
     let errorResponse: any;
     let responseOK: boolean = false;
-    const userId = this.localStorageService.get('user_id');
-    if (userId) {
-      this.category.userId = userId;
+    if (this.userId) {
+      this.category.userId = this.userId;
       this.categoryService
         .createCategory(this.category)
         .pipe(
