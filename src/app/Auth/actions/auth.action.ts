@@ -2,7 +2,7 @@ import { createAction, props } from '@ngrx/store';
 import { AuthDTO } from '../models/auth.dto';
 
 export const login = createAction(
-  '[Auth] Login',
+  '[Auth] Login Ok',
   props<{ credentials: AuthDTO }>(),
 );
 

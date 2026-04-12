@@ -1,10 +1,10 @@
 import { ActionReducerMap } from '@ngrx/store';
-import * as auth from './Auth/reducers';
+import * as authReducer from './Auth/reducers';
 
 export interface AppState {
-  auth: auth.AuthState;
+  auth: authReducer.AuthState;
 }
 
 export const appReducers: ActionReducerMap<AppState> = {
-  auth: auth.authReducer,
+  auth: authReducer.authReducer,
 };

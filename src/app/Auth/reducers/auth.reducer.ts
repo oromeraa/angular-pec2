@@ -1,6 +1,12 @@
 import { Action, createReducer, on } from '@ngrx/store';
-import * as AuthActions from '../actions';
+import * as AuthAction from '../actions';
 import { AuthDTO } from '../models/auth.dto';
+export interface AuthState {
+  credentials: AuthDTO;
+  loading: boolean;
+  loaded: boolean;
+  error: any;
+}
 
 export const initialState: AuthState = {
   credentials: new AuthDTO('', '', '', ''),
@@ -9,17 +15,10 @@ export const initialState: AuthState = {
   error: null,
 };
 
-export interface AuthState {
-  credentials: AuthDTO;
-  loading: boolean;
-  loaded: boolean;
-  error: any;
-}
-
 const _authReducer = createReducer(
   initialState,
 
-  on(AuthActions.login, (state, { credentials }) => ({
+  on(AuthAction.login, (state, { credentials }) => ({
     ...state,
     credentials: credentials,
     loading: false,
@@ -27,7 +26,7 @@ const _authReducer = createReducer(
     error: null,
   })),
 
-  on(AuthActions.logout, (state) => ({
+  on(AuthAction.logout, (state) => ({
     ...state,
     credentials: new AuthDTO('', '', '', ''),
     loading: false,

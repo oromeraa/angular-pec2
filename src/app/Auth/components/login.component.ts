@@ -7,11 +7,11 @@ import {
   Validators,
 } from '@angular/forms';
 import { Router } from '@angular/router';
+import { Store } from '@ngrx/store';
 import { finalize } from 'rxjs/operators';
-import { HeaderMenusService } from 'src/app/Services/header-menus.service';
-import { LocalStorageService } from 'src/app/Services/local-storage.service';
 import { SharedService } from 'src/app/Services/shared.service';
-import { HeaderMenus } from '../../Models/header-menus.dto';
+import { AppState } from '../../app.reducer';
+import * as AuthAction from '../actions/auth.action';
 import { AuthDTO } from '../models/auth.dto';
 import { AuthService } from '../services/auth.service';
 
@@ -38,9 +38,8 @@ export class LoginComponent implements OnInit {
     private formBuilder: FormBuilder,
     private authService: AuthService,
     private sharedService: SharedService,
-    private headerMenusService: HeaderMenusService,
-    private localStorageService: LocalStorageService,
     private router: Router,
+    private store: Store<AppState>,
   ) {
     // TODO 20
 
@@ -96,12 +95,6 @@ export class LoginComponent implements OnInit {
           );
 
           if (responseOK) {
-            const headerInfo: HeaderMenus = {
-              showAuthSection: true,
-              showNoAuthSection: false,
-            };
-
-            this.headerMenusService.headerManagement.next(headerInfo);
             this.router.navigateByUrl('home');
           }
         }),
@@ -112,23 +105,15 @@ export class LoginComponent implements OnInit {
           this.loginUser.user_id = authToken.user_id;
           this.loginUser.access_token = authToken.access_token;
 
-          // Save token to localStorage
-          this.localStorageService.set('user_id', this.loginUser.user_id);
-          this.localStorageService.set(
-            'access_token',
-            this.loginUser.access_token,
+          // Save token to Store
+          this.store.dispatch(
+            AuthAction.login({ credentials: this.loginUser }),
           );
         },
         (error: HttpErrorResponse) => {
           responseOK = false;
           errorResponse = error.error;
 
-          const headerInfo: HeaderMenus = {
-            showAuthSection: false,
-            showNoAuthSection: true,
-          };
-
-          this.headerMenusService.headerManagement.next(headerInfo);
           this.sharedService.errorLog(errorResponse);
         },
       );
